@@ -1,6 +1,6 @@
 # Hospital Management Services API
 
-A REST API for managing hospital departments, doctors, patients and appointments, built as the capstone of the **.NET & MS SQL Server Volunteer Program** (KSUMC IT).
+A REST API for managing hospital departments, doctors, patients and appointments, built as the capstone of the **.NET & MS SQL Server Volunteer Program**.
 
 **Stack:** ASP.NET Core Web API (.NET 10) · Entity Framework Core 10 (code-first, migrations) · MS SQL Server · Swagger / OpenAPI
 
@@ -13,10 +13,9 @@ A REST API for managing hospital departments, doctors, patients and appointments
 3. [Data model (ERD)](#data-model-erd)
 4. [Setup](#setup)
 5. [API endpoints](#api-endpoints)
-6. [Business rules](#business-rules)
+6. [Business rules](#applied-business-rules)
 7. [Error format](#error-format)
 8. [Seed data](#seed-data)
-9. [Project status](#project-status)
 
 ---
 
@@ -70,7 +69,7 @@ Controllers  →  Services (interfaces + implementations)  →  Data (HospitalDb
 | Patient → Appointment | 1 : N | Restrict |
 | Appointment → Prescription (bonus) | 1 : N | Restrict |
 
-- Every table has `Id`, `CreatedAt`, `UpdatedAt` and `IsDeleted`.
+- Every table has `Id`, `CreatedAt`, `UpdatedAt` and `IsDeleted` inherited from BaseEntity.
 - `Patients.MRN` has a **unique index**.
 - `Appointments` has an index on `(DoctorId, StartTime)` to speed up the overlap check.
 - `AppointmentStatus` is stored as text: `Booked`, `CheckedIn`, `Completed`, `Cancelled`, `NoShow`.
@@ -89,11 +88,11 @@ Controllers  →  Services (interfaces + implementations)  →  Data (HospitalDb
 1. **Clone the repository**
 
    ```bash
-   git clone https://github.com/<your-username>/hospital-api-<yourname>.git
-   cd hospital-api-<yourname>
+   git clone https://github.com/r1rxxm/hospital-api-rahaf.git
+   cd hospital-api-rahaf
    ```
 
-2. **Set your connection string.**
+2. **Set the connection string.**
    Open `HospitalApi/appsettings.json` and edit `ConnectionStrings:HospitalConnection` to point at your SQL Server, for example:
 
    ```json
@@ -112,7 +111,7 @@ Controllers  →  Services (interfaces + implementations)  →  Data (HospitalDb
    dotnet run --project HospitalApi --launch-profile https
    ```
 
-   Prefer to apply migrations yourself?
+   If it's preferred to apply migrations yourself:
 
    ```bash
    dotnet ef database update --project HospitalApi
@@ -172,8 +171,6 @@ Base URL: `https://localhost:7147`
 |---|---|---|---|
 | GET | `/api/reports/daily-summary?date=YYYY-MM-DD` | Appointment counts by department and status | 200 |
 
-> `Prescription` exists in the data model (bonus entity) but has no endpoints yet.
-
 **Paging:** `page` starts at 1 (default 1); `pageSize` is 1–100 (default 10). Paged responses look like:
 
 ```json
@@ -182,7 +179,7 @@ Base URL: `https://localhost:7147`
 
 ### Example requests
 
-Book an appointment (use the clinic's `+03:00` offset):
+Booking an appointment (use the clinic's `+03:00` offset):
 
 ```http
 POST /api/appointments
@@ -204,7 +201,7 @@ Content-Type: application/json
 { "status": "CheckedIn" }
 ```
 
-## Business rules
+## Applied Business rules
 
 | Rule | How it is enforced | Response |
 |---|---|---|
@@ -234,22 +231,10 @@ Unexpected errors return a generic 500 message; details are written to the log o
 
 ## Seed data
 
-On first run the database is seeded with demo data (safe to run repeatedly — it never duplicates):
+On first run the database is seeded with demo data (it's safe to run repeatedly since it never duplicates):
 
 - 4 departments (Cardiology, Neurology, Pediatrics, Radiology)
 - 11 doctors across those departments
 - 11 patients (MRN `DEMO-0001` … `DEMO-0011`)
 - 11 upcoming appointments (next working day) and 6 historical ones for testing the daily report
 
-## Project status
-
-| Area | Status |
-|---|---|
-| Departments / Doctors / Patients CRUD | Done |
-| Appointments + all six business rules | Done |
-| Slots, patient history, daily summary report | Done |
-| Global error handling (`ProblemDetails`) | Done |
-| Migrations + seed data | Done |
-| Unit tests (xUnit) | Planned |
-| JWT authentication with roles (Admin, Receptionist, Doctor) | Planned |
-| Serilog, Docker Compose | Not started |
