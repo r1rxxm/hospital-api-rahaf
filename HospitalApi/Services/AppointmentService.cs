@@ -70,10 +70,9 @@ public class AppointmentService : IAppointmentService
         }
 
         // 7. Prevent overlapping bookings.
-        // Serializable transaction helps protect the check-and-insert operation from concurrent booking requests.
-        await using var transaction =
-            await _context.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable);
+        await using var transaction = _context.Database.IsRelational()
+    ? await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable)
+    : null;
 
         var overlappingAppointment = await _context.Appointments
             .AnyAsync(a =>
@@ -101,7 +100,8 @@ public class AppointmentService : IAppointmentService
 
         await _context.SaveChangesAsync();
 
-        await transaction.CommitAsync();
+        if (transaction != null)
+            await transaction.CommitAsync();
 
         return (await GetByIdAsync(appointment.Id))!;
     }
