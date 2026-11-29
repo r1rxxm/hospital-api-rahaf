@@ -38,6 +38,8 @@ builder.Services.AddScoped<IReportService, ReportService>();
 
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 
+builder.Services.AddScoped<IPrescriptionService, PrescriptionService>();
+
 // Build application
 var app = builder.Build();
 

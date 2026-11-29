@@ -2,7 +2,7 @@
 using System.ComponentModel.DataAnnotations;
 
 namespace HospitalApi.DTOs.Appointments;
-
+//how the shape of the request should be
 public class CreateAppointmentDto
 {
     [Range(1, int.MaxValue)]
