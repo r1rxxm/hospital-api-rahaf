@@ -16,6 +16,8 @@ A REST API for managing hospital departments, doctors, patients and appointments
 6. [Business rules](#applied-business-rules)
 7. [Error format](#error-format)
 8. [Seed data](#seed-data)
+9. [Running the tests](#running-the-tests)
+10. [Test list](#Test-list)
 
 ---
 
@@ -46,7 +48,11 @@ Controllers  →  Services (interfaces + implementations)  →  Data (HospitalDb
 ├── HospitalApi.slnx
 ├── README.md
 ├── docs/
-│   └── erd.png
+│   ├── erd.png
+│   ├── architecture.png
+│   ├── request-flow.png
+│   └── HospitalApi.postman_collection.json
+├── HospitalApi.Tests/          xUnit unit tests
 └── HospitalApi/
     ├── Controllers/
     ├── Data/            HospitalDbContext, SeedingData
@@ -238,3 +244,49 @@ On first run the database is seeded with demo data (it's safe to run repeatedly 
 - 11 patients (MRN `DEMO-0001` … `DEMO-0011`)
 - 11 upcoming appointments (next working day) and 6 historical ones for testing the daily report
 
+## Running the tests
+ 
+xUnit tests cover the business rules (booking rules, status flow and delete rules). They use an in-memory database, so SQL Server is not needed.
+ 
+```bash
+dotnet test
+```
+ 
+Or in Visual Studio: **Test → Run All Tests** (Test Explorer).
+
+### Test list
+
+27 test cases in 3 test classes (16 test methods; the `Theory` methods run once per data row). They run against an in-memory database, so no SQL Server is needed.
+
+#### AppointmentServiceTests – booking rules (15 cases)
+
+| Test | What it checks | Expected result |
+|---|---|---|
+| `CreateAsync_ValidSlot_BooksTheAppointment` | A valid Sunday–Thursday 09:00 slot | Saved with status `Booked` |
+| `CreateAsync_FirstAndLastSlotOfTheDay_AreAccepted` | 08:00 and 15:30 (the last slot ends exactly at 16:00) | Accepted |
+| `CreateAsync_InThePast_ThrowsArgumentException` | A time in the past | 400, "must be booked in the future" |
+| `CreateAsync_OnTheWeekend_ThrowsArgumentException` | Friday and Saturday | 400 |
+| `CreateAsync_OutsideWorkingHours_ThrowsArgumentException` | 07:30, 16:00 and 23:30 | 400 |
+| `CreateAsync_NotOnA30MinuteBoundary_ThrowsArgumentException` | 09:10 and 09:45 | 400 |
+| `CreateAsync_SameDoctorSameTime_ThrowsConflict` | Second patient books the same doctor and time | 409 |
+| `CreateAsync_SlotOfACancelledAppointment_CanBeBookedAgain` | A cancelled slot is freed | Rebooking succeeds |
+| `CreateAsync_TimeSentInUtc_IsCheckedOnTheClinicClock_Accepted` | `05:00Z` is 08:00 clinic time | Accepted, stored as 08:00 with +03:00 offset |
+| `CreateAsync_TimeSentInUtc_IsCheckedOnTheClinicClock_Rejected` | `13:00Z` is 16:00 clinic time (closed) | 400 |
+
+#### AppointmentStatusFlowTests – status rules (8 cases)
+
+| Test | Cases | Expected result |
+|---|---|---|
+| `UpdateStatusAsync_AllowedTransition_ChangesTheStatus` | Booked → CheckedIn, Booked → Cancelled, Booked → NoShow, CheckedIn → Completed | Status changes |
+| `UpdateStatusAsync_ForbiddenTransition_ThrowsConflictAndKeepsTheStatus` | Completed → Booked, Cancelled → CheckedIn, Booked → Completed, NoShow → Completed | 409, status unchanged |
+
+#### DeleteRuleTests – delete rules (4 cases)
+
+| Test | What it checks | Expected result |
+|---|---|---|
+| `DeleteDepartment_WithActiveDoctors_ThrowsConflict` | Department that still has doctors | 409, department still visible |
+| `DeleteDepartment_WithoutDoctors_SoftDeletesIt` | Department with no doctors | Hidden from queries, row kept with `IsDeleted = true` |
+| `DeleteDoctor_WithUpcomingBookedAppointment_ThrowsConflict` | Doctor with an upcoming booked appointment | 409 |
+| `DeleteDoctor_WhoseOnlyUpcomingAppointmentIsCancelled_IsDeleted` | Doctor whose only upcoming appointment is cancelled | Deleted |
+
+> The in-memory database does not enforce the unique booking index or real transactions, so those two protections are verified through the API (Swagger / Postman) rather than by unit tests.
