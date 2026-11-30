@@ -1,10 +1,14 @@
 ﻿using HospitalApi.DTOs.Prescriptions;
 using HospitalApi.Services.Interfaces;
+using HospitalApi.Common;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HospitalApi.Controllers;
 
 [ApiController]
+
+[Authorize(Roles = Roles.AdminOrDoctor)]
 [Route("api")]
 public class PrescriptionController : ControllerBase
 {
@@ -15,7 +19,7 @@ public class PrescriptionController : ControllerBase
         _prescriptionService = prescriptionService;
     }
 
-    // All prescriptions written during one appointment
+    // All prescriptions written during one appointment.
     [HttpGet("appointments/{appointmentId:int}/prescriptions")]
     public async Task<IActionResult> GetByAppointment(int appointmentId)
     {
@@ -25,7 +29,7 @@ public class PrescriptionController : ControllerBase
         return Ok(prescriptions);
     }
 
-    // writing a prescription for an appointment
+    // Write a prescription for an appointment.
     [HttpPost("appointments/{appointmentId:int}/prescriptions")]
     public async Task<IActionResult> Create(
         int appointmentId,
@@ -40,7 +44,7 @@ public class PrescriptionController : ControllerBase
             prescription);
     }
 
-    // A patient's medication history across all visits
+    // A patient's medication history across all visits.
     [HttpGet("patients/{patientId:int}/prescriptions")]
     public async Task<IActionResult> GetByPatient(int patientId)
     {

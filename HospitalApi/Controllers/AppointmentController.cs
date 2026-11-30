@@ -1,11 +1,15 @@
 ﻿using HospitalApi.DTOs;
 using HospitalApi.DTOs.Appointments;
 using HospitalApi.Services.Interfaces;
+using HospitalApi.Common;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HospitalApi.Controllers;
 
 [ApiController]
+
+[Authorize]
 [Route("api/appointments")]
 public class AppointmentController : ControllerBase
 {
@@ -51,6 +55,7 @@ public class AppointmentController : ControllerBase
     }
 
     // POST /api/appointments
+    [Authorize(Roles = Roles.AdminOrReceptionist)]
     [HttpPost]
     public async Task<IActionResult> Create(
         CreateAppointmentDto dto)

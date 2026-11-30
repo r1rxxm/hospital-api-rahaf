@@ -1,11 +1,15 @@
 ﻿using HospitalApi.DTOs;
 using HospitalApi.DTOs.Patients;
 using HospitalApi.Services.Interfaces;
+using HospitalApi.Common;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HospitalApi.Controllers;
 
 [ApiController]
+
+[Authorize]
 [Route("api/patients")]
 public class PatientController : ControllerBase
 {
@@ -40,6 +44,8 @@ public class PatientController : ControllerBase
         return Ok(patient);
     }
 
+    [Authorize(Roles = Roles.AdminOrReceptionist)]
+
     [HttpPost]
     public async Task<IActionResult> Create(CreatePatientDto dto)
     {
@@ -50,6 +56,8 @@ public class PatientController : ControllerBase
             new { id = patient.Id },
             patient);
     }
+
+    [Authorize(Roles = Roles.AdminOrReceptionist)]
 
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(
@@ -63,6 +71,8 @@ public class PatientController : ControllerBase
 
         return NoContent();
     }
+
+    [Authorize(Roles = Roles.Admin)]
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)

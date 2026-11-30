@@ -1,10 +1,14 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using HospitalApi.Services.Interfaces;
+using HospitalApi.Common;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HospitalApi.Controllers;
 
 [ApiController]
+
+[Authorize]
 [Route("api/reports")]
 public class ReportsController : ControllerBase
 {
@@ -14,6 +18,8 @@ public class ReportsController : ControllerBase
     {
         _reportService = reportService;
     }
+
+    [Authorize(Roles = Roles.Admin)]
 
     [HttpGet("daily-summary")]
     public async Task<IActionResult> GetDailySummary(

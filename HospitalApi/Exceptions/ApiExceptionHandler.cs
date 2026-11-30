@@ -23,10 +23,12 @@ namespace HospitalApi.Exceptions
             {
                 ConflictException =>
                     (StatusCodes.Status409Conflict, "Conflict"),
-
                 // 2601 / 2627 = SQL Server "duplicate key" errors.
                 DbUpdateException { InnerException: SqlException { Number: 2601 or 2627 } } =>
                     (StatusCodes.Status409Conflict, "Conflict"),
+
+                UnauthorizedAccessException =>
+                    (StatusCodes.Status401Unauthorized, "Unauthorized"),
 
                 KeyNotFoundException =>
                     (StatusCodes.Status404NotFound, "Not Found"),

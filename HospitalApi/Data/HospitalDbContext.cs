@@ -16,11 +16,12 @@ namespace HospitalApi.Data
         public DbSet<Patient> Patients => Set<Patient>();
         public DbSet<Appointment> Appointments => Set<Appointment>();
         public DbSet<Prescription> Prescriptions => Set<Prescription>();
+        public DbSet<User> Users => Set<User>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
-            //no-double-booking guaranteed BY THE DATABASE:
+            //no-double-booking guaranteed by the db
             //a doctor can have only one ACTIVE (Booked / CheckedIn) appointment per start time.
             //Cancelled / NoShow / Completed rows are ignored by the filter, so a freed slot can be booked again.
             modelBuilder.Entity<Appointment>()
@@ -28,8 +29,9 @@ namespace HospitalApi.Data
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0 AND [AppointmentStatus] IN (N'Booked', N'CheckedIn')")
                 .HasDatabaseName("UX_Appointments_Doctor_StartTime_Active");
-            //patient MRN should be unique, so we set it here
+            //unique patient mrn
             modelBuilder.Entity<Patient>().HasIndex(p => p.MRN).IsUnique();
+
             //from here we set up relationships between tables
             //Doctor one dept, dept many doctors
             modelBuilder.Entity<Doctor>()
@@ -81,6 +83,15 @@ namespace HospitalApi.Data
 
             modelBuilder.Entity<Prescription>()
                 .HasQueryFilter(p => !p.IsDeleted);
+
+            //login accounts: unique username, role stored as text, soft delete like everything else
+            modelBuilder.Entity<User>(entity =>
+            {
+                entity.HasIndex(u => u.Username).IsUnique();
+                entity.Property(u => u.Username).HasMaxLength(50);
+                entity.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
+                entity.HasQueryFilter(u => !u.IsDeleted);
+            });
         }
 
         public override Task<int> SaveChangesAsync(
