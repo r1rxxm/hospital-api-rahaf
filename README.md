@@ -133,6 +133,14 @@ dotnet user-secrets init --project HospitalApi
 dotnet user-secrets set "Jwt:Key" "<any 32 random characters>" --project HospitalApi
 ```
 
+## Run with Docker (optional)
+
+```bash
+cp .env.example .env        # then edit JWT_KEY (32+ chars) and the SQL password
+docker compose up --build
+```
+
+Swagger: <http://localhost:8080/swagger>. SQL Server is exposed on `localhost,1434` (login `sa`). `docker compose down -v` removes the database volume.
 ## Authentication
 
 The API uses JWT bearer tokens with three roles: **Admin**, **Receptionist** and **Doctor**.
