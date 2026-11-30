@@ -126,6 +126,42 @@ Controllers  →  Services (interfaces + implementations)  →  Data (HospitalDb
 4. **Open Swagger:** <https://localhost:7147/swagger> (or <http://localhost:5130/swagger>).
    Swagger is only enabled in the `Development` environment.
 
+**Set the JWT signing key (once per machine it's never committed):**
+
+```bash
+dotnet user-secrets init --project HospitalApi
+dotnet user-secrets set "Jwt:Key" "<any 32 random characters>" --project HospitalApi
+```
+
+## Authentication
+
+The API uses JWT bearer tokens with three roles: **Admin**, **Receptionist** and **Doctor**.
+
+1. `POST /api/auth/login` with a username and password returns a token.
+2. Send it as `Authorization: Bearer <token>`. In Swagger, click **Authorize** and paste the token.
+3. Wrong or missing token gives **401**. A valid token without the right role gives **403**.
+
+Demo accounts (created only in the Development environment, for testing):
+
+| Username | Password | Role |
+|---|---|---|
+| admin | Admin123 | Admin |
+| reception | Reception123 | Receptionist |
+| doctor | Doctor123 | Doctor |
+
+| Area | Admin | Receptionist | Doctor |
+|---|---|---|---|
+| Create staff accounts | ✓ | | |
+| Departments, doctors: read | ✓ | ✓ | ✓ |
+| Departments, doctors: write | ✓ | | |
+| Patients: read | ✓ | ✓ | ✓ |
+| Patients: create / update | ✓ | ✓ | |
+| Patients: delete | ✓ | | |
+| Appointments: read, change status | ✓ | ✓ | ✓ |
+| Appointments: book | ✓ | ✓ | |
+| Prescriptions: read and write | ✓ | | ✓ |
+| Daily report | ✓ | | |
+
 ## API endpoints
 
 Base URL: `https://localhost:7147`
@@ -170,6 +206,17 @@ Base URL: `https://localhost:7147`
 | GET | `/api/appointments?doctorId=&patientId=&date=&page=&pageSize=` | List by doctor, patient or date (paged) | 200 |
 | GET | `/api/appointments/{id}` | Get one appointment | 200 / 404 |
 | PATCH | `/api/appointments/{id}/status` | Check in, complete, cancel, no-show | 204 / 400 / 404 / 409 |
+
+### Prescriptions
+
+| Method | Route | Purpose | Success |
+|---|---|---|---|
+| POST | `/api/appointments/{appointmentId}/prescriptions` | Write a prescription (visit must be CheckedIn or Completed) | 201 / 400 / 404 / 409 |
+| GET | `/api/appointments/{appointmentId}/prescriptions` | Prescriptions of one appointment | 200 / 404 |
+| GET | `/api/patients/{patientId}/prescriptions` | A patient's medication history | 200 / 404 |
+| GET | `/api/prescriptions/{id}` | Get one prescription | 200 / 404 |
+| PUT | `/api/prescriptions/{id}` | Correct medication or dosage | 204 / 400 / 404 |
+| DELETE | `/api/prescriptions/{id}` | Soft-delete a prescription | 204 / 404 |
 
 ### Reports
 
